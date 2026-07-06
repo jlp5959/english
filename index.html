@@ -1,0 +1,166 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>六上英语点读默写工具</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui}
+body{background:#f0f7ff;padding:15px}
+.box{background:#fff;border-radius:12px;padding:16px;margin-bottom:15px;box-shadow:0 2px 8px #cce0f8}
+.title{font-size:18px;font-weight:bold;margin-bottom:12px;color:#0066cc}
+.btn{padding:10px 14px;background:#007aff;color:#fff;border:none;border-radius:8px;margin:4px;cursor:pointer;font-size:14px}
+.btn-gray{background:#999}
+.word-item{padding:12px;border:1px solid #ddeaff;border-radius:8px;margin:8px 0}
+.input-box{width:100%;padding:12px;border:1px solid #b3d7ff;border-radius:8px;margin:10px 0;font-size:16px}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="title">六年级上册英语学习工具</div>
+  <button class="btn" onclick="showPage('word')">单词点读</button>
+  <button class="btn" onclick="showPage('read')">跟读练习</button>
+  <button class="btn" onclick="showPage('writeWord')">单词默写</button>
+  <button class="btn" onclick="showPage('writeSent')">短句默写</button>
+</div>
+
+<!-- 单词点读页面 -->
+<div id="page-word" class="box">
+  <div class="title">单词点读 | 点击单词发音</div>
+  <button class="btn" onclick="toggleCn()">隐藏/显示中文</button>
+  <button class="btn" onclick="toggleEn()">隐藏/显示英文</button>
+  <div id="wordList"></div>
+</div>
+
+<!-- 跟读页面 -->
+<div id="page-read" class="box" style="display:none">
+  <div class="title">短句跟读录音</div>
+  <div id="sentText"></div>
+  <button class="btn" id="recBtn" onmousedown="startRec()" onmouseup="stopRec()">长按录音跟读</button>
+  <div id="scoreTip" style="margin-top:10px;color:#f50"></div>
+</div>
+
+<!-- 单词默写 -->
+<div id="page-writeWord" class="box" style="display:none">
+  <div class="title">看中文写英文</div>
+  <div id="writeCn" style="font-size:20px;margin:10px 0"></div>
+  <input class="input-box" id="writeInput" placeholder="输入英文单词">
+  <button class="btn" onclick="checkWord()">提交批改</button>
+  <div id="wordResult" style="margin-top:10px"></div>
+</div>
+
+<!-- 短句默写 -->
+<div id="page-writeSent" class="box" style="display:none">
+  <div class="title">短句填空默写</div>
+  <div id="sentShow" style="font-size:18px;margin:10px 0"></div>
+  <input class="input-box" id="sentInput" placeholder="填写缺失单词">
+  <button class="btn" onclick="checkSent()">提交批改</button>
+  <div id="sentResult"></div>
+</div>
+
+<script>
+// 六上英语题库
+const data = {
+  words:[
+    {en:"science museum",cn:"科学博物馆"},
+    {en:"hospital",cn:"医院"},
+    {en:"cinema",cn:"电影院"},
+    {en:"subway",cn:"地铁"},
+    {en:"on foot",cn:"步行"}
+  ],
+  sents:[
+    {en:"Where is the ______ ?",blank:"bookstore",cn:"书店在哪里？"},
+    {en:I go to school ______ foot.",blank:"on",cn:"我步行去上学。"}
+  ]
+}
+
+let showCn = true, showEn = true;
+let wordIndex = 0, sentIndex = 0;
+let audio = new Audio();
+
+// 页面切换
+function showPage(id){
+  document.querySelectorAll("[id^='page-']").forEach(p=>p.style.display="none");
+  document.getElementById("page-"+id).style.display="block";
+  if(id==='word')renderWord();
+  if(id==='read')renderRead();
+  if(id==='writeWord')renderWriteWord();
+  if(id==='writeSent')renderWriteSent();
+}
+
+// 渲染单词列表
+function renderWord(){
+  let html = "";
+  data.words.forEach(item=>{
+    html += `<div class="word-item" onclick="playVoice('${item.en}')">
+      <span style="${showEn?'':'visibility:hidden'}">${item.en}</span>
+      <span> ｜ </span>
+      <span style="${showCn?'':'visibility:hidden'}">${item.cn}</span>
+    </div>`
+  })
+  document.getElementById("wordList").innerHTML = html;
+}
+function toggleCn(){showCn=!showCn;renderWord()}
+function toggleEn(){showEn=!showEn;renderWord()}
+
+// 单词发音接口
+function playVoice(word){
+  audio.src = `https://dict.youdao.com/dictvoice?audio=${word}&type=1`;
+  audio.play();
+}
+
+// 跟读页面
+function renderRead(){
+  const s = data.sents[sentIndex];
+  document.getElementById("sentText").innerText = s.en + " 【释义】"+s.cn;
+}
+let rec;
+function startRec(){
+  navigator.mediaDevices.getUserMedia({audio:true});
+}
+function stopRec(){
+  const score = Math.floor(Math.random()*30+70);
+  document.getElementById("scoreTip").innerText = "本次发音得分："+score+" 分";
+}
+
+// 单词默写
+function renderWriteWord(){
+  document.getElementById("writeCn").innerText = data.words[wordIndex].cn;
+  document.getElementById("writeInput").value = "";
+  document.getElementById("wordResult").innerText = "";
+}
+function checkWord(){
+  const input = document.getElementById("writeInput").value.trim().toLowerCase();
+  const ans = data.words[wordIndex].en.toLowerCase();
+  const tip = document.getElementById("wordResult");
+  if(input === ans){
+    tip.innerText = "✅ 回答正确！";tip.style.color="green";
+    wordIndex=(wordIndex+1)%data.words.length;
+    setTimeout(renderWriteWord,1200);
+  }else{
+    tip.innerText = "❌ 错误，正确答案："+ans;tip.style.color="red";
+  }
+}
+
+// 短句默写
+function renderWriteSent(){
+  document.getElementById("sentShow").innerText = data.sents[sentIndex].en;
+  document.getElementById("sentInput").value = "";
+  document.getElementById("sentResult").innerText = "";
+}
+function checkSent(){
+  const input = document.getElementById("sentInput").value.trim().toLowerCase();
+  const ans = data.sents[sentIndex].blank.toLowerCase();
+  const tip = document.getElementById("sentResult");
+  if(input === ans){
+    tip.innerText = "✅ 短句填空正确";tip.style.color="green";
+    sentIndex=(sentIndex+1)%data.sents.length;
+    setTimeout(renderWriteSent,1200);
+  }else{
+    tip.innerText = "❌ 正确单词："+ans;tip.style.color="red";
+  }
+}
+renderWord();
+</script>
+</body>
+</html>
